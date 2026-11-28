@@ -34,9 +34,11 @@ from marga_pulseq.interpreter import PSInterpreter
 import pypulseq as pp
 from marge.marge_utils import utils
 
-from marge.marge_tyger import tyger_rare
-from marge.marge_tyger import tyger_denoising_double
+from marge.marge_tyger import loc_workflow, tep_workflow, wsl_workflow
 import marge.marge_tyger.tyger_config as tyger_conf
+import marge.marge_tyger.loc_workflow.config as loc_config
+import marge.marge_tyger.tep_workflow.config as tep_config
+import marge.marge_tyger.wsl_workflow.config as wsl_config
 
 #*********************************************************************************
 #*********************************************************************************
@@ -863,9 +865,18 @@ class RareDoubleImage(blankSeq.MRIBLANKSEQ):
         if self.mapVals['axes_enable'] == [1, 1, 1] and self.tyger_denoising == 1:
             try:
                 rawData_path = self.directory_mat + '/' + self.file_name + '.mat'
-                imgTyger = tyger_denoising_double.denoisingTyger_double(rawData_path, out_field, out_field_k,
-                                                                    input_echoes)
-                imageTyger = np.abs(imgTyger[0])
+                if tyger_conf.snraware_version == 'TEP':
+                    imgTyger = tep_workflow.denoisingTyger_double(rawData_path, out_field, out_field_k,
+                                                                  input_echoes)
+                    imageTyger = np.abs(imgTyger)
+                elif tyger_conf.snraware_version == 'Local':
+                    imgTyger = loc_workflow.denoisingTyger_double(rawData_path, out_field, out_field_k,
+                                                                  input_echoes)
+                    imageTyger = np.abs(np.squeeze(imgTyger))
+                else:
+                    raise RuntimeError("SNRAware not available: tyger_config.snraware_version = "
+                                       f"{tyger_conf.snraware_version!r}")
+
                 imageTyger = imageTyger / np.max(np.reshape(imageTyger, -1)) * 100
 
                 ## Image plot
@@ -897,7 +908,25 @@ class RareDoubleImage(blankSeq.MRIBLANKSEQ):
             if self.full_plot == 'False' or self.full_plot is False:
                 print('Preparing Tyger enviroment...')
                 rawData_path = self.directory_mat + '/' + self.file_name + '.mat'
-                sign_rarepp = [-1, -1, -1, 1, 1, 1, 1, 1, tyger_conf.cp_batchsize_RARE]
+                backend = tyger_conf.snraware_version.strip().upper()
+                if backend == 'WSL':
+                    workflow = wsl_workflow
+                    default_batch_size = wsl_config.RPK_CP_BATCH_SIZE
+                elif backend == 'TEP':
+                    workflow = tep_workflow
+                    default_batch_size = tep_config.RPK_CP_BATCH_SIZE
+                elif backend == 'LOCAL':
+                    workflow = loc_workflow
+                    default_batch_size = loc_config.RPK_CP_BATCH_SIZE
+                else:
+                    raise RuntimeError(
+                        "RPK reconstruction requires tyger_config.snraware_version "
+                        f"to be 'Local', 'TEP' or 'WSL'; got {backend!r}."
+                    )
+                batch_size = int(
+                    getattr(tyger_conf, 'cp_batchsize_RARE', default_batch_size)
+                )
+                sign_rarepp = [-1, -1, -1, 1, 1, 1, 1, 1, batch_size]
                 if self.recon_type == 'cp':
                     output_field = 'imgTygerCP'
                 # elif self.recon_type == 'art':
@@ -913,7 +942,9 @@ class RareDoubleImage(blankSeq.MRIBLANKSEQ):
                 boFit_path = 'b0_maps/fits/' + self.boFit_file
 
                 try:
-                    imgTyger = tyger_rare.reconTygerRARE(rawData_path, self.recon_type, boFit_path, sign_rarepp, output_field, input_field)
+                    imgTyger = workflow.reconTygerRARE(
+                        rawData_path, self.recon_type, boFit_path, sign_rarepp,
+                        output_field, input_field)
                     imageTyger = np.abs(imgTyger[0])
                     imageTyger = imageTyger / np.max(np.reshape(imageTyger, -1)) * 100
 
@@ -935,8 +966,8 @@ class RareDoubleImage(blankSeq.MRIBLANKSEQ):
                 print('Tyger reconstruction not available for Full plot True.')
                 print('Change this input parameter to False.')
             
-            if result_Tyger is not None:
-                self.output.append(result_Tyger)
+        if result_Tyger is not None:
+            self.output.append(result_Tyger)
 
         return self.output
 

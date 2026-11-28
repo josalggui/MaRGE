@@ -1,0 +1,44 @@
+job:
+  codespec:
+    image: acr-proxy.tyger.cloud/tygertepimages.azurecr.io/tinker:xueh-fix_late_ref_odin_localizer_v2-cuda-20261013_v2
+    buffers:
+      inputs:
+      - input
+      - noisecovariance
+      outputs:
+      - recon
+    args:
+    - vgrappasinglechannel
+    - --input
+    - $(INPUT_PIPE)
+    - --noise.noise-covariance
+    - $(NOISECOVARIANCE_PIPE)
+    - --output
+    - $(RECON_PIPE)
+    - --noise.scaling-factor
+    - '1.25'
+    - --kspace-filter.sigma
+    - '1.0'
+    - --denoising.model-file
+    - /app/models/denoising/model_329m_2700.pts
+    - --log-level
+    - DEBUG
+    - --noise.pass-noise-acquisition
+    - --denoising.send-out-ori
+    - --q-correction.num-noise-readout-required
+    - '1000000000'
+    - --q-correction.threshold-to-skip-q-correction
+    - '1.1'
+    - --partial-fourier.pf-method
+    - None
+    - --dtype.data-type
+    - complex64
+    - --denoising.scaling-factor
+    - '1.0'
+    - --scale.scale
+    - '1.0'
+    resources:
+      requests:
+        cpu: 4
+      gpu: 1
+

@@ -1,0 +1,17 @@
+job:
+  codespec:
+    image: acr-proxy.tyger.cloud/tygertepimages.azurecr.io/tinker:xueh-fix_late_ref_odin_localizer_v2-cuda-20261013_v2
+    buffers:
+      inputs:
+        - input
+      outputs:
+        - noisecovariance
+    args:
+      - "noise"
+      - "--input"
+      - "$(INPUT_PIPE)"
+      - "--noise.noise-covariance"
+      - "$(NOISECOVARIANCE_PIPE)"
+    resources:
+      requests:
+        cpu: 1

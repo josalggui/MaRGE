@@ -1,0 +1,3 @@
+numpy
+scipy
+mrd-python==2.2.1
