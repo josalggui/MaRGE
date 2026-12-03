@@ -29,7 +29,8 @@ class SDRO:
     """
 
     def __init__(self, serial_number):
-        self.arduino = Arduino(baudrate=115200, timeout=0.1)  # same as autotuning
+        #self.arduino = Arduino(baudrate=115200, timeout=0.1)  # same as autotuning
+        self.arduino = Arduino(baudrate=hw.ard_br_sdro, timeout=0.1)
         self.serial_number = serial_number
         self.current_gain = None
 
@@ -37,8 +38,9 @@ class SDRO:
         """Connect to the SDRO Arduino using autotuning Arduino class."""
         self.arduino.connect(serial_number=self.serial_number)
         if self.arduino.device is None:
-            raise RuntimeError("SDRO Arduino not found.")
-        print(f"SDRO connected on port: {self.arduino.port}")
+            return False
+        else:
+            print(f"SDRO connected on port: {self.arduino.port}")
         time.sleep(1)
         self.set_gain(hw.sdrolnaGain)
 

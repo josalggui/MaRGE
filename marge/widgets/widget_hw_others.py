@@ -42,6 +42,9 @@ class OthersWidget(QWidget):
         self.add_input(label="Arduino interlock", value="242353133363518050E1",
                        tip="Arduino serial number for interlock system")
         self.add_input(label="Arduino interlock baudrate", value="115200", tip="Arduino baudrate for interlock")
+        self.add_input(label="Arduino SDRO", value="44238313139351507280",
+                       tip="Arduino serial number for SDRO")
+        self.add_input(label="Arduino SDRO baudrate", value="115200", tip="Arduino baudrate for SDRO")
 
         # Dictionary to store references to input fields
         self.input_boxes = {}
@@ -90,6 +93,8 @@ class OthersWidget(QWidget):
         hw.ard_br_interlock = int(self.input_boxes["Arduino interlock baudrate"].text())
         hw.ard_sn_autotuning = self.input_boxes["Arduino autotuning"].text()
         hw.ard_br_autotuning = int(self.input_boxes["Arduino autotuning baudrate"].text())
+        hw.ard_sn_sdro = self.input_boxes["Arduino SDRO"].text()
+        hw.ard_br_sdro = int(self.input_boxes["Arduino SDRO baudrate"].text())
         tyger_conf.tyger_server = self.input_boxes["Tyger server"].text()
         tyger_conf.cp_batchsize_RARE = int(self.input_boxes["Tyger batch size"].text())
         tyger_conf.docker_img_RARE = self.input_boxes["Docker for distortion correction"].text()
